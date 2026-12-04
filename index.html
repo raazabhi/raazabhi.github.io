@@ -11,17 +11,73 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"/>
+    <script>
+        (function () {
+            function detectPortfolioEnvironment() {
+                var root = document.documentElement;
+                var vw = window.innerWidth || root.clientWidth || 1024;
+                var vh = window.innerHeight || root.clientHeight || 768;
+
+                var ua = navigator.userAgent || "";
+                var uaMobile = navigator.userAgentData && typeof navigator.userAgentData.mobile === "boolean"
+                    ? navigator.userAgentData.mobile
+                    : false;
+                var mobileUARegex = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
+                var coarsePointer = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+                var anyFinePointer = window.matchMedia && window.matchMedia("(any-pointer: fine)").matches;
+                var hoverNone = window.matchMedia && window.matchMedia("(hover: none)").matches;
+                var isIpadOS = /Macintosh/i.test(ua) && navigator.maxTouchPoints > 1 && !anyFinePointer;
+
+                var isMobileDevice = Boolean(
+                    uaMobile ||
+                    mobileUARegex ||
+                    isIpadOS ||
+                    (coarsePointer && !anyFinePointer) ||
+                    (hoverNone && navigator.maxTouchPoints > 0 && !anyFinePointer)
+                );
+
+                // Desktop uses single-frame slides when screen supports it;
+                // mobile machines and cramped windows always use vertical portrait flow.
+                var isSlideLayout = !isMobileDevice && vw >= 960 && vh >= 580;
+                var isPortraitLayout = isMobileDevice || vw <= 768;
+
+                var screenTier = "screen-standard";
+                if (vw >= 1720 && vh >= 860) {
+                    screenTier = "screen-wide";
+                } else if (vw < 1280 || vh < 760) {
+                    screenTier = "screen-compact";
+                }
+
+                root.classList.toggle("device-mobile", isMobileDevice);
+                root.classList.toggle("device-desktop", !isMobileDevice);
+                root.classList.toggle("layout-slides", isSlideLayout);
+                root.classList.toggle("layout-vertical", !isSlideLayout);
+                root.classList.toggle("layout-portrait", isPortraitLayout);
+                root.classList.remove("screen-compact", "screen-standard", "screen-wide");
+                root.classList.add(screenTier);
+
+                root.dataset.device = isMobileDevice ? "mobile" : "desktop";
+                root.dataset.layout = isSlideLayout ? "slides" : "vertical";
+                root.dataset.screen = screenTier.replace("screen-", "");
+
+                return {
+                    isMobileDevice: isMobileDevice,
+                    isSlideLayout: isSlideLayout,
+                    isPortraitLayout: isPortraitLayout,
+                    screenTier: screenTier,
+                    vw: vw,
+                    vh: vh
+                };
+            }
+
+            window.updatePortfolioLayout = detectPortfolioEnvironment;
+            detectPortfolioEnvironment();
+        })();
+    </script>
 
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div class="background-effects">
-        <div class="glow glow-1"></div>
-        <div class="glow glow-2"></div>
-        <div class="glow glow-3"></div>
-    </div>
-
     <header class="header">
         <nav class="navbar glass-pill">
             <a href="#home" class="nav-logo">AK.</a>
@@ -45,17 +101,28 @@
         <!-- 00. Home -->
         <section class="home section-padding snap-section" id="home">
             <div class="container hero-container reveal">
-                <p class="home-intro mono-text">Hello World, I am</p>
+                <p class="home-intro mono-text">Hello, I am</p>
                 <h1 class="hero-title">Abhishek Kumar.</h1>
-                <h2 class="hero-subtitle">I build <span class="typing gradient-text"></span></h2>
+                <h2 class="hero-subtitle">I build <span class="typing gradient-text">Automotive Firmware</span></h2>
                 <p class="hero-desc">
-                    Embedded Software Engineer with 3 years of experience specializing in high-performance automotive firmware, FreeRTOS, and advanced protocols.
+                    Embedded Software Engineer with 3 years of experience developing automotive firmware, FreeRTOS applications, and communication protocol stacks.
                 </p>
                 <div class="hero-cta">
-                    <a href="https://linkedin.com/in/abhishek-kumar-123920201" target="_blank" class="btn btn-primary">
-                        Connect on LinkedIn <i class="fab fa-linkedin"></i>
+                    <a href="https://linkedin.com/in/abhishek-kumar-123920201" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+                        <span>Connect on LinkedIn</span>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/>
+                        </svg>
                     </a>
-                    <a href="#projects" class="btn btn-secondary">View Work</a>
+                    <!-- <a href="https://drive.google.com/file/d/1T7QiLm2luR6-oQMDPcNo2kbpJwTLRZgE/view?usp=sharing" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">
+                        <span>Download CV</span>
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="7 10 12 15 17 10"></polyline>
+                            <line x1="12" y1="15" x2="12" y2="3"></line>
+                        </svg>
+                    </a> -->
+                    <a href="#projects" class="btn btn-secondary">View Projects</a>
                 </div>
             </div>
         </section>
@@ -67,14 +134,24 @@
                     <h2 class="section-title">01. About Me</h2>
                     <div class="line"></div>
                 </div>
-                <div class="about-grid scrollable-content">
+                <div class="about-grid scrollable-content custom-scrollbar">
                     <div class="about-text glass-card">
                         <p>
-                            As an <strong>Embedded Software Engineer with 3 years of proven experience</strong>, I specialize in high-performance automotive firmware development. My expertise deeply roots in <strong>C programming, FreeRTOS, and advanced automotive protocols like AUTOSAR and SOME/IP</strong>.
+                            As an <strong>Embedded Software Engineer with 3 years of experience</strong>, I specialize in automotive firmware development centered on <strong>C programming, FreeRTOS, and protocols like AUTOSAR and SOME/IP</strong>.
                         </p>
                         <p>
-                            I am adept at optimizing bootloaders for faster startup, designing robust system modules (e.g., LCM), and integrating complex protocol stacks while adhering to strict safety and security standards. My approach emphasizes clean code, effective debugging, and thorough validation using tools like VectorCAST and Klocwork to ensure the highest quality firmware.
+                            I work on optimizing bootloaders for faster startup, designing reliable system modules such as LCM and NVM clients, and validating firmware thoroughly with tools like VectorCAST and Klocwork.
                         </p>
+                        <div class="about-actions">
+                            <a href="https://drive.google.com/file/d/1T7QiLm2luR6-oQMDPcNo2kbpJwTLRZgE/view?usp=sharing" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-compact">
+                                <span>Download CV</span>
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                    <polyline points="7 10 12 15 17 10"></polyline>
+                                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                                </svg>
+                            </a>
+                        </div>
                     </div>
                     <div class="about-image-wrapper">
                         <div class="image-frame">
@@ -89,32 +166,64 @@
         <section class="skills section-padding snap-section" id="skills">
             <div class="container reveal full-height-container">
                 <div class="section-header fixed-header">
-                    <h2 class="section-title">02. Technical Arsenal</h2>
+                    <h2 class="section-title">02. Technical Skills</h2>
                     <div class="line"></div>
                 </div>
-                <div class="skills-grid scrollable-content">
+                <div class="skills-grid scrollable-content custom-scrollbar">
                     <div class="skill-card glass-card">
-                        <div class="icon"><i class="fas fa-terminal"></i></div>
-                        <h3>Languages & Scripts</h3>
+                        <div class="icon" aria-hidden="true">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="4 17 10 11 4 5"></polyline>
+                                <line x1="12" y1="19" x2="20" y2="19"></line>
+                            </svg>
+                        </div>
+                        <h3>Languages &amp; Scripts</h3>
                         <p>C, Python, C++ basics, Linux Shell, Windows Batch</p>
                     </div>
                     <div class="skill-card glass-card">
-                        <div class="icon"><i class="fas fa-microchip"></i></div>
-                        <h3>Platforms & OS</h3>
+                        <div class="icon" aria-hidden="true">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="4" y="4" width="16" height="16" rx="2"></rect>
+                                <rect x="9" y="9" width="6" height="6"></rect>
+                                <line x1="9" y1="1" x2="9" y2="4"></line><line x1="15" y1="1" x2="15" y2="4"></line>
+                                <line x1="9" y1="20" x2="9" y2="23"></line><line x1="15" y1="20" x2="15" y2="23"></line>
+                                <line x1="20" y1="9" x2="23" y2="9"></line><line x1="20" y1="14" x2="23" y2="14"></line>
+                                <line x1="1" y1="9" x2="4" y2="9"></line><line x1="1" y1="14" x2="4" y2="14"></line>
+                            </svg>
+                        </div>
+                        <h3>Platforms &amp; OS</h3>
                         <p>FreeRTOS, Embedded Linux, ADSP SC594, STM32, AUTOSAR</p>
                     </div>
                     <div class="skill-card glass-card">
-                        <div class="icon"><i class="fas fa-network-wired"></i></div>
+                        <div class="icon" aria-hidden="true">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="5" r="3"></circle>
+                                <circle cx="5" cy="19" r="3"></circle>
+                                <circle cx="19" cy="19" r="3"></circle>
+                                <line x1="10.5" y1="7.5" x2="6.5" y2="16.5"></line>
+                                <line x1="13.5" y1="7.5" x2="17.5" y2="16.5"></line>
+                                <line x1="8" y1="19" x2="16" y2="19"></line>
+                            </svg>
+                        </div>
                         <h3>Protocols</h3>
                         <p>SOME/IP, SOME/IP-TP, Protobuf, UART, SPI, I2C</p>
                     </div>
                     <div class="skill-card glass-card">
-                        <div class="icon"><i class="fas fa-vial"></i></div>
-                        <h3>Testing & QA</h3>
+                        <div class="icon" aria-hidden="true">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M9 3h6"></path>
+                                <path d="M10 3v6l-4 8a2 2 0 0 0 1.8 3h8.4a2 2 0 0 0 1.8-3l-4-8V3"></path>
+                            </svg>
+                        </div>
+                        <h3>Testing &amp; QA</h3>
                         <p>VectorCAST, FFF, UTEST, Klocwork, Robot Framework</p>
                     </div>
                     <div class="skill-card glass-card">
-                        <div class="icon"><i class="fas fa-tools"></i></div>
+                        <div class="icon" aria-hidden="true">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
+                            </svg>
+                        </div>
                         <h3>Tools</h3>
                         <p>Git, GitLab CI, JIRA, DLT, Makefiles, Linker Scripts</p>
                     </div>
@@ -126,13 +235,13 @@
         <section class="experience section-padding snap-section" id="experience">
             <div class="container reveal full-height-container">
                 <div class="section-header fixed-header">
-                    <h2 class="section-title">03. Experience & Education</h2>
+                    <h2 class="section-title">03. Experience &amp; Education</h2>
                     <div class="line"></div>
                 </div>
-                <div class="experience-content">
+                <div class="experience-content scrollable-content custom-scrollbar">
 
                     <!-- Zilogic Systems -->
-                    <div class="timeline-item glass-card mb-2">
+                    <div class="timeline-item glass-card">
                         <div class="timeline-header">
                             <div>
                                 <h3>Embedded Software Engineer</h3>
@@ -140,7 +249,7 @@
                             </div>
                             <div class="timeline-date mono-text">June 2023 - Present</div>
                         </div>
-                        <p>Developing robust automotive software solutions, optimizing bootloaders, and implementing complex SOME/IP and AUTOSAR architectures. Undertook extensive Skill Enhancement Training covering Linux programming, code quality, and process awareness.</p>
+                        <p>Developing automotive software solutions, optimizing bootloaders, and implementing SOME/IP and AUTOSAR architectures. Completed structured training covering Linux systems programming, code quality, and engineering processes.</p>
                     </div>
 
                     <!-- Education -->
@@ -163,17 +272,17 @@
         <section class="projects section-padding snap-section" id="projects">
             <div class="container reveal full-height-container">
                 <div class="section-header fixed-header">
-                    <h2 class="section-title">04. Featured Projects</h2>
+                    <h2 class="section-title">04. Selected Projects</h2>
                     <div class="line"></div>
                 </div>
                 <div class="projects-grid scrollable-content custom-scrollbar">
 
                     <!-- 1. ADSP-SC594 Fault Trace -->
-                    <div class="project-card glass-card">
+                    <div class="project-card glass-card" tabindex="0" role="button" aria-haspopup="dialog">
                         <div class="project-content">
                             <h4>ADSP-SC594 Fault Trace</h4>
                             <p>Implemented fault and schedule tracing for CPU/OS faults, storing trace data in DDR3 memory for retrieval during subsequent boots.</p>
-                            <div class="extended-details" style="display: none;">
+                            <div class="extended-details">
                                 <h5>Overview</h5>
                                 <p>Designed and implemented a complete fault tracing subsystem for the ADSP-SC594 Audio DSP. When a CPU or OS fault occurs, the system automatically captures the fault context, schedule trace, and a backtrace up to 4 levels deep. This data is stored in a dedicated DDR3 region that persists across reboots.</p>
                                 <h5>Key Contributions</h5>
@@ -186,17 +295,20 @@
                                 </ul>
                             </div>
                         </div>
-                        <ul class="project-tech mono-text">
-                            <li>C</li><li>Linker Scripts</li><li>DDR3</li><li>FreeRTOS</li>
-                        </ul>
+                        <div class="project-card-footer">
+                            <ul class="project-tech mono-text">
+                                <li>C</li><li>Linker Scripts</li><li>DDR3</li><li>FreeRTOS</li>
+                            </ul>
+                            <button type="button" class="mobile-details-btn mono-text" aria-expanded="false">View details</button>
+                        </div>
                     </div>
 
                     <!-- 2. SOME/IP Stack Implementation -->
-                    <div class="project-card glass-card">
+                    <div class="project-card glass-card" tabindex="0" role="button" aria-haspopup="dialog">
                         <div class="project-content">
                             <h4>SOME/IP Stack Implementation</h4>
                             <p>Built a custom SOME/IP protocol implementation in C, tailored for Linux and FreeRTOS using BSD sockets.</p>
-                            <div class="extended-details" style="display: none;">
+                            <div class="extended-details">
                                 <h5>Overview</h5>
                                 <p>SOME/IP (Scalable service-Oriented MiddlewarE over IP) is the standard middleware protocol for Ethernet-based communication between automotive ECUs. This project built a portable SOME/IP implementation in C, designed to run across multiple operating systems (Linux, FreeRTOS) and network stacks (Linux TCP/IP, FreeRTOS+TCP, LwIP).</p>
                                 <h5>Key Contributions</h5>
@@ -208,17 +320,20 @@
                                 </ul>
                             </div>
                         </div>
-                        <ul class="project-tech mono-text">
-                            <li>C</li><li>SOME/IP</li><li>LwIP</li><li>BSD Sockets</li>
-                        </ul>
+                        <div class="project-card-footer">
+                            <ul class="project-tech mono-text">
+                                <li>C</li><li>SOME/IP</li><li>LwIP</li><li>BSD Sockets</li>
+                            </ul>
+                            <button type="button" class="mobile-details-btn mono-text" aria-expanded="false">View details</button>
+                        </div>
                     </div>
 
                     <!-- 3. Audio DSP Software Upgrade -->
-                    <div class="project-card glass-card">
+                    <div class="project-card glass-card" tabindex="0" role="button" aria-haspopup="dialog">
                         <div class="project-content">
                             <h4>Audio DSP Software Upgrade</h4>
-                            <p>Engineered robust OTA updates featuring Anti-Rollback, DLT support, and NVM fault resolution for an ADSP-SC594 board.</p>
-                            <div class="extended-details" style="display: none;">
+                            <p>Engineered OTA updates featuring Anti-Rollback, DLT support, and NVM fault resolution for an ADSP-SC594 board.</p>
+                            <div class="extended-details">
                                 <h5>Overview</h5>
                                 <p>Built the complete Over-The-Air (OTA) update pipeline for an ADSP-SC594-based Audio DSP in a Jaguar Land Rover (JLR) infotainment system. The system features a dual-partition boot manager, supports upgrades in both Application and Fast Boot Loader modes, and communicates with the host domain (DOM0) via SOME/IP over TCP/IP, all running on FreeRTOS.</p>
                                 <h5>Key Contributions</h5>
@@ -234,17 +349,20 @@
                                 </ul>
                             </div>
                         </div>
-                        <ul class="project-tech mono-text">
-                            <li>FreeRTOS</li><li>OTA</li><li>SOME/IP</li><li>DLT</li><li>Klocwork</li>
-                        </ul>
+                        <div class="project-card-footer">
+                            <ul class="project-tech mono-text">
+                                <li>FreeRTOS</li><li>OTA</li><li>SOME/IP</li><li>DLT</li><li>Klocwork</li>
+                            </ul>
+                            <button type="button" class="mobile-details-btn mono-text" aria-expanded="false">View details</button>
+                        </div>
                     </div>
 
                     <!-- 4. ADSP-BSW: Implementation of LCM -->
-                    <div class="project-card glass-card">
+                    <div class="project-card glass-card" tabindex="0" role="button" aria-haspopup="dialog">
                         <div class="project-content">
                             <h4>ADSP-BSW: Life Cycle Manager</h4>
                             <p>Implemented state-machine driven graceful shutdown sequences utilizing Semaphore synchronization and SOME/IP.</p>
-                            <div class="extended-details" style="display: none;">
+                            <div class="extended-details">
                                 <h5>Overview</h5>
                                 <p>The Life Cycle Manager (LCM) ensures a graceful shutdown of the Audio DSP SoC when the vehicle ignition is switched off. It safely terminates all running processes and persists critical data to prevent corruption. The LCM communicates with the QNX host domain over SOME/IP and is built entirely in C on FreeRTOS.</p>
                                 <h5>Key Contributions</h5>
@@ -259,17 +377,20 @@
                                 </ul>
                             </div>
                         </div>
-                        <ul class="project-tech mono-text">
-                            <li>FreeRTOS</li><li>Protobuf</li><li>SOME/IP</li><li>State Machine</li>
-                        </ul>
+                        <div class="project-card-footer">
+                            <ul class="project-tech mono-text">
+                                <li>FreeRTOS</li><li>Protobuf</li><li>SOME/IP</li><li>State Machine</li>
+                            </ul>
+                            <button type="button" class="mobile-details-btn mono-text" aria-expanded="false">View details</button>
+                        </div>
                     </div>
 
                     <!-- 5. ADSP-BSW: Implementation of NVM Client -->
-                    <div class="project-card glass-card">
+                    <div class="project-card glass-card" tabindex="0" role="button" aria-haspopup="dialog">
                         <div class="project-content">
                             <h4>ADSP-BSW: NVM Client</h4>
                             <p>Built async/sync NVM services to ensure critical data persistence and integrity across power cycles.</p>
-                            <div class="extended-details" style="display: none;">
+                            <div class="extended-details">
                                 <h5>Overview</h5>
                                 <p>The NvM (Non-Volatile Memory) module provides both synchronous and asynchronous services for reading and writing data to Flash storage. It guarantees data persistence when the system is powered off, and is a critical component of the AUTOSAR Basic Software (BSW) stack. This module was implemented in C.</p>
                                 <h5>Key Contributions</h5>
@@ -280,17 +401,20 @@
                                 </ul>
                             </div>
                         </div>
-                        <ul class="project-tech mono-text">
-                            <li>C</li><li>AUTOSAR NVM</li><li>Flash</li>
-                        </ul>
+                        <div class="project-card-footer">
+                            <ul class="project-tech mono-text">
+                                <li>C</li><li>AUTOSAR NVM</li><li>Flash</li>
+                            </ul>
+                            <button type="button" class="mobile-details-btn mono-text" aria-expanded="false">View details</button>
+                        </div>
                     </div>
 
                     <!-- 6. Bootloader Optimization -->
-                    <div class="project-card glass-card">
+                    <div class="project-card glass-card" tabindex="0" role="button" aria-haspopup="dialog">
                         <div class="project-content">
                             <h4>Bootloader Optimization</h4>
-                            <p>Optimized the ADSP-SC594 boot process to run directly from SRAM, successfully enabling a secure boot architecture.</p>
-                            <div class="extended-details" style="display: none;">
+                            <p>Optimized the ADSP-SC594 boot process to run directly from SRAM, enabling a secure boot architecture.</p>
+                            <div class="extended-details">
                                 <h5>Overview</h5>
                                 <p>The ADSP-SC594 Audio DSP uses a two-stage boot process. The first-stage ROM bootloader loads an init code segment, which configures the on-board DDR, then the second-stage bootloader is loaded into DDR. This project eliminated the separate init code stage by integrating it directly into the second-stage bootloader, which is a critical prerequisite for implementing Secure Boot.</p>
                                 <h5>Key Contributions</h5>
@@ -303,17 +427,20 @@
                                 </ul>
                             </div>
                         </div>
-                        <ul class="project-tech mono-text">
-                            <li>Linker Scripts</li><li>SRAM</li><li>Secure Boot</li>
-                        </ul>
+                        <div class="project-card-footer">
+                            <ul class="project-tech mono-text">
+                                <li>Linker Scripts</li><li>SRAM</li><li>Secure Boot</li>
+                            </ul>
+                            <button type="button" class="mobile-details-btn mono-text" aria-expanded="false">View details</button>
+                        </div>
                     </div>
 
                     <!-- 7. SOME/IP TP Protocol Implementation -->
-                    <div class="project-card glass-card">
+                    <div class="project-card glass-card" tabindex="0" role="button" aria-haspopup="dialog">
                         <div class="project-content">
                             <h4>SOME/IP TP Protocol</h4>
-                            <p>Built the AUTOSAR Transport Layer (TP) to seamlessly handle segmented UDP packet reassembly over PduR.</p>
-                            <div class="extended-details" style="display: none;">
+                            <p>Built the AUTOSAR Transport Layer (TP) to handle segmented UDP packet reassembly over PduR.</p>
+                            <div class="extended-details">
                                 <h5>Overview</h5>
                                 <p>SOME/IP TP (Transport Protocol) handles large messages that exceed the maximum UDP payload size. It segments outgoing messages and reassembles incoming ones using the Protocol Data Unit Router (PduR) as defined in the AUTOSAR specification. This implementation was built in C.</p>
                                 <h5>Key Contributions</h5>
@@ -326,17 +453,20 @@
                                 </ul>
                             </div>
                         </div>
-                        <ul class="project-tech mono-text">
-                            <li>AUTOSAR</li><li>PduR</li><li>FFF</li><li>VectorCAST</li>
-                        </ul>
+                        <div class="project-card-footer">
+                            <ul class="project-tech mono-text">
+                                <li>AUTOSAR</li><li>PduR</li><li>FFF</li><li>VectorCAST</li>
+                            </ul>
+                            <button type="button" class="mobile-details-btn mono-text" aria-expanded="false">View details</button>
+                        </div>
                     </div>
 
                     <!-- 8. SOME/IP Protocol Implementation -->
-                    <div class="project-card glass-card">
+                    <div class="project-card glass-card" tabindex="0" role="button" aria-haspopup="dialog">
                         <div class="project-content">
                             <h4>SOME/IP Protocol Implementation</h4>
                             <p>Evaluated and integrated the SOME/IP SD, Log, and Transport modules for FreeRTOS and FreeRTOS+TCP stack.</p>
-                            <div class="extended-details" style="display: none;">
+                            <div class="extended-details">
                                 <h5>Overview</h5>
                                 <p>This project focused on integrating the SOME/IP Service Discovery (SD), Logging, and Transport modules into a unified protocol stack running on FreeRTOS with the FreeRTOS+TCP network layer. The work spanned two phases across different timelines.</p>
                                 <h5>Key Contributions</h5>
@@ -347,9 +477,12 @@
                                 </ul>
                             </div>
                         </div>
-                        <ul class="project-tech mono-text">
-                            <li>C</li><li>FreeRTOS</li><li>SOME/IP</li><li>utest</li>
-                        </ul>
+                        <div class="project-card-footer">
+                            <ul class="project-tech mono-text">
+                                <li>C</li><li>FreeRTOS</li><li>SOME/IP</li><li>utest</li>
+                            </ul>
+                            <button type="button" class="mobile-details-btn mono-text" aria-expanded="false">View details</button>
+                        </div>
                     </div>
 
                 </div>
@@ -358,37 +491,97 @@
 
         <!-- 05. Contact -->
         <section class="contact section-padding snap-section" id="contact">
-            <div class="container reveal">
-                <div class="section-header text-center">
-                    <h2 class="section-title">05. What's Next?</h2>
+            <div class="container reveal full-height-container">
+                <div class="section-header fixed-header">
+                    <h2 class="section-title">05. Contact</h2>
+                    <div class="line"></div>
                 </div>
-                <div class="contact-content text-center">
-                    <h2 class="contact-heading">Get In Touch</h2>
-                    <p class="contact-desc">
-                        I'm currently seeking new opportunities and am open to discussing collaborations or interesting projects. My inbox is always open. Whether you have a question or just want to say hi, I'll try my best to get back to you!
-                    </p>
-                    <a href="mailto:abhishekraaz87@gmail.com" class="btn btn-primary contact-btn">
-                        Say Hello <i class="fas fa-paper-plane"></i>
-                    </a>
+                <div class="contact-body scrollable-content custom-scrollbar">
+                    <div class="contact-content glass-card">
+                        <div class="contact-main">
+                            <h3 class="contact-heading">Get In Touch</h3>
+                            <p class="contact-desc">
+                                I am open to new embedded software and automotive firmware opportunities, technical collaborations, and project discussions. Feel free to reach out anytime.
+                            </p>
+                            <!-- <a href="mailto:abhishekraaz87@gmail.com" class="btn btn-primary contact-btn">
+                                <span>Say Hello via Email</span>
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <line x1="22" y1="2" x2="11" y2="13"></line>
+                                    <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                                </svg>
+                            </a> -->
+                        </div>
 
-                    <div class="social-links-footer">
-                        <a href="https://github.com/raazabhi" target="_blank" aria-label="GitHub"><i class="fab fa-github"></i></a>
-                        <a href="https://linkedin.com/in/abhishek-kumar-123920201" target="_blank" aria-label="LinkedIn"><i class="fab fa-linkedin-in"></i></a>
-                        <a href="https://leetcode.com/u/abhishekraaz" target="_blank" aria-label="Leetcode"><i class="fas fa-code"></i></a>
+                        <div class="social-links-footer">
+                            <p class="contact-links-label mono-text">Profiles &amp; Direct Links</p>
+                            <a href="mailto:abhishekraaz87@gmail.com" class="contact-link-item">
+                                <span class="contact-link-left">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+                                        <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
+                                    </svg>
+                                    <span>Email</span>
+                                </span>
+                                <span class="contact-link-arrow mono-text" aria-hidden="true">↗</span>
+                            </a>
+                            <a href="https://github.com/raazabhi" target="_blank" rel="noopener noreferrer" class="contact-link-item" aria-label="GitHub">
+                                <span class="contact-link-left">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                        <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
+                                    </svg>
+                                    <span>GitHub</span>
+                                </span>
+                                <span class="contact-link-arrow mono-text" aria-hidden="true">↗</span>
+                            </a>
+                            <a href="https://linkedin.com/in/abhishek-kumar-123920201" target="_blank" rel="noopener noreferrer" class="contact-link-item" aria-label="LinkedIn">
+                                <span class="contact-link-left">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                        <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/>
+                                    </svg>
+                                    <span>LinkedIn</span>
+                                </span>
+                                <span class="contact-link-arrow mono-text" aria-hidden="true">↗</span>
+                            </a>
+                            <a href="https://leetcode.com/u/abhishekraaz" target="_blank" rel="noopener noreferrer" class="contact-link-item" aria-label="LeetCode">
+                                <span class="contact-link-left">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <polyline points="16 18 22 12 16 6"></polyline>
+                                        <polyline points="8 6 2 12 8 18"></polyline>
+                                    </svg>
+                                    <span>LeetCode</span>
+                                </span>
+                                <span class="contact-link-arrow mono-text" aria-hidden="true">↗</span>
+                            </a>
+                        </div>
                     </div>
                 </div>
+                <footer class="footer mono-text">
+                    <a href="https://github.com/raazabhi" target="_blank" rel="noopener noreferrer">
+                        <span>Abhishek Kumar · raazabhi</span>
+                    </a>
+                </footer>
             </div>
         </section>
     </main>
 
-    <footer class="footer mono-text">
-        <a href="https://github.com/raazabhi/portfolio" target="_blank">
-            <p>Designed & Built by Abhishek Kumar</p>
-        </a>
-    </footer>
+    <!-- Desktop Slide Navigation Dots -->
+    <nav class="slide-dots" aria-label="Slide navigation">
+        <button type="button" class="slide-dot active" data-target="home" aria-label="Go to Home slide" data-label="Home"></button>
+        <button type="button" class="slide-dot" data-target="about" aria-label="Go to About slide" data-label="About"></button>
+        <button type="button" class="slide-dot" data-target="skills" aria-label="Go to Skills slide" data-label="Skills"></button>
+        <button type="button" class="slide-dot" data-target="experience" aria-label="Go to Experience slide" data-label="Experience"></button>
+        <button type="button" class="slide-dot" data-target="projects" aria-label="Go to Projects slide" data-label="Projects"></button>
+        <button type="button" class="slide-dot" data-target="contact" aria-label="Go to Contact slide" data-label="Contact"></button>
+    </nav>
 
-    <!-- Hover Expansion Panel (appears at cursor point) -->
-    <div class="hover-panel" id="hoverPanel">
+    <!-- Desktop Hover / Click Project Detail Panel -->
+    <div class="hover-backdrop" id="hoverBackdrop" aria-hidden="true"></div>
+    <div class="hover-panel" id="hoverPanel" role="dialog" aria-modal="false" aria-labelledby="hoverTitle" aria-hidden="true" tabindex="-1">
+        <button type="button" class="hover-panel-close" id="hoverCloseBtn" aria-label="Close project details">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                <path d="M2 2L12 12M12 2L2 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+        </button>
         <h3 id="hoverTitle" class="gradient-text"></h3>
         <div id="hoverTech" class="project-tech mono-text mb-2"></div>
         <p id="hoverShortDesc" class="hover-short-desc"></p>
@@ -396,7 +589,7 @@
         <div id="hoverExtendedDesc" class="extended-desc"></div>
     </div>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/typed.js/2.0.12/typed.min.js"></script>
-    <script src="script.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/typed.js/2.0.12/typed.min.js" async></script>
+    <script src="script.js" defer></script>
 </body>
 </html>
