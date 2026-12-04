@@ -760,4 +760,26 @@ document.addEventListener("DOMContentLoaded", () => {
     } else {
         updateHeaderScrolled(window.scrollY);
     }
+
+    // --- Casual Copy, Context Menu & Save/Source Shortcut Protection ---
+    ["contextmenu", "copy", "cut", "dragstart"].forEach(evtName => {
+        document.addEventListener(evtName, (e) => {
+            if (isEditableTarget(e.target)) return;
+            e.preventDefault();
+        });
+    });
+
+    document.addEventListener("keydown", (e) => {
+        if (isEditableTarget(e.target)) return;
+        const key = (e.key || "").toLowerCase();
+        const hasMod = e.ctrlKey || e.metaKey;
+
+        if (
+            e.key === "F12" ||
+            (hasMod && ["c", "u", "s", "p", "a"].includes(key)) ||
+            (hasMod && e.shiftKey && ["i", "j", "c"].includes(key))
+        ) {
+            e.preventDefault();
+        }
+    });
 });

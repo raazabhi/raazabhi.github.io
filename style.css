@@ -46,6 +46,19 @@ body {
     line-height: 1.6;
     overflow-x: clip;
     position: relative;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+}
+
+input, textarea {
+    -webkit-user-select: text;
+    user-select: text;
+}
+
+body.menu-open {
+    overflow: hidden;
 }
 
 body.menu-open {
@@ -61,6 +74,7 @@ img, video {
     max-width: 100%;
     height: auto;
     display: block;
+    -webkit-user-drag: none;
 }
 
 /* --- Typography Utilities --- */
@@ -1241,5 +1255,11 @@ html.layout-portrait .social-links-footer {
     .reveal {
         opacity: 1;
         transform: none;
+    }
+}
+
+@media print {
+    body {
+        display: none !important;
     }
 }
