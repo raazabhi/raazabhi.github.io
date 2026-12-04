@@ -36,10 +36,12 @@
                     (hoverNone && navigator.maxTouchPoints > 0 && !anyFinePointer)
                 );
 
-                // Desktop uses single-frame slides when screen supports it;
-                // mobile machines and cramped windows always use vertical portrait flow.
+                // Desktop uses full-screen single-frame slides on standard/wide screens;
+                // mobile devices and <= 768px viewports use isolated portrait slides;
+                // cramped non-mobile desktop windows keep vertical flow.
                 var isSlideLayout = !isMobileDevice && vw >= 960 && vh >= 580;
                 var isPortraitLayout = isMobileDevice || vw <= 768;
+                var isMobileSlideLayout = isPortraitLayout;
 
                 var screenTier = "screen-standard";
                 if (vw >= 1720 && vh >= 860) {
@@ -51,18 +53,20 @@
                 root.classList.toggle("device-mobile", isMobileDevice);
                 root.classList.toggle("device-desktop", !isMobileDevice);
                 root.classList.toggle("layout-slides", isSlideLayout);
-                root.classList.toggle("layout-vertical", !isSlideLayout);
+                root.classList.toggle("layout-mobile-slides", isMobileSlideLayout);
+                root.classList.toggle("layout-vertical", !isSlideLayout && !isMobileSlideLayout);
                 root.classList.toggle("layout-portrait", isPortraitLayout);
                 root.classList.remove("screen-compact", "screen-standard", "screen-wide");
                 root.classList.add(screenTier);
 
                 root.dataset.device = isMobileDevice ? "mobile" : "desktop";
-                root.dataset.layout = isSlideLayout ? "slides" : "vertical";
+                root.dataset.layout = isSlideLayout ? "slides" : (isMobileSlideLayout ? "mobile-slides" : "vertical");
                 root.dataset.screen = screenTier.replace("screen-", "");
 
                 return {
                     isMobileDevice: isMobileDevice,
                     isSlideLayout: isSlideLayout,
+                    isMobileSlideLayout: isMobileSlideLayout,
                     isPortraitLayout: isPortraitLayout,
                     screenTier: screenTier,
                     vw: vw,

@@ -10,12 +10,21 @@ document.addEventListener("DOMContentLoaded", () => {
         return {
             isMobileDevice: document.documentElement.classList.contains("device-mobile"),
             isSlideLayout: document.documentElement.classList.contains("layout-slides"),
+            isMobileSlideLayout: document.documentElement.classList.contains("layout-mobile-slides"),
             isPortraitLayout: document.documentElement.classList.contains("layout-portrait")
         };
     }
 
     function isSlideMode() {
         return document.documentElement.classList.contains("layout-slides");
+    }
+
+    function isMobileSlideMode() {
+        return document.documentElement.classList.contains("layout-mobile-slides");
+    }
+
+    function isUnifiedSlideMode() {
+        return isSlideMode() || isMobileSlideMode();
     }
 
     function isMobileDeviceMode() {
@@ -43,17 +52,32 @@ document.addEventListener("DOMContentLoaded", () => {
     let programmaticMobileLockUntil = 0;
 
     // --- Mobile Navigation ---
+    function syncMobileMenuInert(open) {
+        if (!navMenu) return;
+        const isDrawerMode = window.innerWidth <= 768;
+        navMenu.inert = isDrawerMode && !open;
+    }
+
     function setMobileMenuOpen(open) {
         if (!hamburger || !navMenu) return;
         hamburger.classList.toggle("active", open);
         navMenu.classList.toggle("active", open);
         hamburger.setAttribute("aria-expanded", String(open));
+        document.documentElement.classList.toggle("menu-open", open);
         document.body.classList.toggle("menu-open", open);
+        syncMobileMenuInert(open);
     }
+
+    syncMobileMenuInert(false);
 
     if (hamburger && navMenu) {
         hamburger.addEventListener("click", () => {
             setMobileMenuOpen(!hamburger.classList.contains("active"));
+        });
+        navMenu.addEventListener("click", (e) => {
+            if (e.target === navMenu) {
+                setMobileMenuOpen(false);
+            }
         });
     }
 
@@ -328,7 +352,17 @@ document.addEventListener("DOMContentLoaded", () => {
         return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
     }
 
-    function animateDesktopScroll(targetTop, duration = 520) {
+    function getSectionScrollable(section) {
+        if (!section) return null;
+        const inner = section.querySelector(".scrollable-content");
+        if (inner) return inner;
+        if (isMobileSlideMode() && section.classList.contains("home")) {
+            return section;
+        }
+        return null;
+    }
+
+    function animateSlideScroll(targetTop, duration = 520) {
         if (!snapContainer) return;
 
         if (animFrameId !== null) {
@@ -373,7 +407,7 @@ document.addEventListener("DOMContentLoaded", () => {
         animFrameId = requestAnimationFrame(step);
     }
 
-    function goToSlide(targetIndex, { immediate = false } = {}) {
+    function goToSlide(targetIndex, { immediate = false, resetInnerScroll = false } = {}) {
         if (sections.length === 0) return;
         const clamped = Math.max(0, Math.min(targetIndex, sections.length - 1));
 
@@ -381,10 +415,17 @@ document.addEventListener("DOMContentLoaded", () => {
         setActiveSlide(clamped);
 
         const targetSection = sections[clamped];
+        if (resetInnerScroll) {
+            const scrollable = getSectionScrollable(targetSection);
+            if (scrollable) {
+                scrollable.scrollTop = 0;
+            }
+        }
 
-        if (isSlideMode() && snapContainer) {
+        if (isUnifiedSlideMode() && snapContainer) {
             const targetTop = targetSection.offsetTop;
-            animateDesktopScroll(targetTop, immediate ? 0 : 520);
+            const duration = immediate ? 0 : (isMobileSlideMode() ? 420 : 520);
+            animateSlideScroll(targetTop, duration);
         } else {
             const targetTop = targetSection.getBoundingClientRect().top + window.scrollY;
             const behavior = immediate || reducedMotionQuery.matches ? "auto" : "smooth";
@@ -404,17 +445,17 @@ document.addEventListener("DOMContentLoaded", () => {
         link.addEventListener("click", (e) => {
             e.preventDefault();
             setMobileMenuOpen(false);
-            goToSlide(targetIndex);
+            goToSlide(targetIndex, { resetInnerScroll: true });
         });
     });
 
     slideDots.forEach((dot, index) => {
         dot.addEventListener("click", () => {
-            goToSlide(index);
+            goToSlide(index, { resetInnerScroll: true });
         });
     });
 
-    // --- Desktop Wheel Navigation (Respects Internal Scrollables & Blocks Inertia Double-Skip) ---
+    // --- Slide Wheel Navigation (Respects Internal Scrollables & Blocks Inertia Double-Skip) ---
     let lastWheelTime = 0;
     let lastWheelAbsDelta = 0;
     let lastWheelDirection = 0;
@@ -429,7 +470,9 @@ document.addEventListener("DOMContentLoaded", () => {
             return true;
         }
 
-        const scrollable = target.closest(".scrollable-content");
+        const activeSection = sections[currentSectionIndex];
+        const scrollable = target.closest(".scrollable-content") ||
+            (isMobileSlideMode() && target.closest(".home") === activeSection ? activeSection : null);
         if (!scrollable) return false;
 
         const maxScroll = scrollable.scrollHeight - scrollable.clientHeight;
@@ -452,7 +495,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (snapContainer) {
         snapContainer.addEventListener("wheel", (e) => {
-            if (!isSlideMode()) return;
+            if (!isUnifiedSlideMode()) return;
 
             const now = performance.now();
             const deltaY = e.deltaY;
@@ -493,9 +536,96 @@ document.addEventListener("DOMContentLoaded", () => {
             if (nextIndex >= 0 && nextIndex < sections.length) {
                 wheelGestureLockUntil = now + 380;
                 lastSlideTriggerTime = now;
-                goToSlide(nextIndex);
+                goToSlide(nextIndex, { resetInnerScroll: isMobileSlideMode() && direction > 0 });
             }
         }, { passive: false });
+    }
+
+    // --- Mobile Touch Swipe Navigation (Respects Internal Section Scrolling) ---
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let touchStartTime = 0;
+    let activeTouchScrollable = null;
+    let touchScrollTopAtStart = 0;
+    let wasAtTopAtTouchStart = true;
+    let wasAtBottomAtTouchStart = true;
+    let touchCancelled = false;
+
+    if (snapContainer) {
+        snapContainer.addEventListener("touchstart", (e) => {
+            if (!isMobileSlideMode()) return;
+            if (navMenu?.classList.contains("active") || e.touches.length !== 1) {
+                touchCancelled = true;
+                return;
+            }
+
+            const target = e.target;
+            if (isEditableTarget(target)) {
+                touchCancelled = true;
+                return;
+            }
+
+            touchCancelled = false;
+            const touch = e.touches[0];
+            touchStartX = touch.clientX;
+            touchStartY = touch.clientY;
+            touchStartTime = performance.now();
+
+            const currentSection = sections[currentSectionIndex];
+            const candidate = (target instanceof Element && target.closest(".scrollable-content")) ||
+                getSectionScrollable(currentSection);
+
+            if (candidate && candidate.scrollHeight - candidate.clientHeight > 2) {
+                activeTouchScrollable = candidate;
+                const maxScroll = candidate.scrollHeight - candidate.clientHeight;
+                touchScrollTopAtStart = candidate.scrollTop;
+                wasAtTopAtTouchStart = touchScrollTopAtStart <= 2;
+                wasAtBottomAtTouchStart = touchScrollTopAtStart >= maxScroll - 2;
+            } else {
+                activeTouchScrollable = null;
+                touchScrollTopAtStart = 0;
+                wasAtTopAtTouchStart = true;
+                wasAtBottomAtTouchStart = true;
+            }
+        }, { passive: true });
+
+        snapContainer.addEventListener("touchcancel", () => {
+            touchCancelled = true;
+        }, { passive: true });
+
+        snapContainer.addEventListener("touchend", (e) => {
+            if (!isMobileSlideMode() || touchCancelled || e.changedTouches.length === 0) return;
+            if (navMenu?.classList.contains("active")) return;
+
+            const touch = e.changedTouches[0];
+            const deltaX = touchStartX - touch.clientX;
+            const deltaY = touchStartY - touch.clientY;
+            const absX = Math.abs(deltaX);
+            const absY = Math.abs(deltaY);
+            const elapsed = performance.now() - touchStartTime;
+
+            if (absY < 42 || absY <= absX * 1.2 || elapsed > 1000) {
+                return;
+            }
+
+            const direction = deltaY > 0 ? 1 : -1;
+
+            if (activeTouchScrollable) {
+                const maxEndScroll = Math.max(0, activeTouchScrollable.scrollHeight - activeTouchScrollable.clientHeight);
+                const clampedStart = Math.max(0, Math.min(touchScrollTopAtStart, maxEndScroll));
+                const clampedEnd = Math.max(0, Math.min(activeTouchScrollable.scrollTop, maxEndScroll));
+                if (Math.abs(clampedEnd - clampedStart) > 4) {
+                    return;
+                }
+                if (direction > 0 && !wasAtBottomAtTouchStart) return;
+                if (direction < 0 && !wasAtTopAtTouchStart) return;
+            }
+
+            const nextIndex = currentSectionIndex + direction;
+            if (nextIndex >= 0 && nextIndex < sections.length) {
+                goToSlide(nextIndex, { resetInnerScroll: direction > 0 });
+            }
+        }, { passive: true });
     }
 
     // --- Keyboard Navigation ---
@@ -512,7 +642,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const container =
             (hoverPanel?.classList.contains("visible") && activeEl?.closest("#hoverPanel")) ||
             activeEl?.closest(".scrollable-content") ||
-            currentSection?.querySelector(".scrollable-content");
+            getSectionScrollable(currentSection);
 
         if (!container) return false;
         const maxScroll = container.scrollHeight - container.clientHeight;
@@ -543,7 +673,7 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
-        if (!isSlideMode()) return;
+        if (!isUnifiedSlideMode()) return;
 
         if (isPanelPinned && hoverPanel?.classList.contains("visible")) {
             if (["ArrowUp", "ArrowDown", "PageUp", "PageDown"].includes(e.key)) {
@@ -568,19 +698,19 @@ document.addEventListener("DOMContentLoaded", () => {
             goToSlide(currentSectionIndex - 1);
         } else if (["ArrowDown", "ArrowRight", "PageDown"].includes(e.key)) {
             e.preventDefault();
-            goToSlide(currentSectionIndex + 1);
+            goToSlide(currentSectionIndex + 1, { resetInnerScroll: isMobileSlideMode() });
         } else if (e.key === "Home") {
             e.preventDefault();
-            goToSlide(0);
+            goToSlide(0, { resetInnerScroll: true });
         } else if (e.key === "End") {
             e.preventDefault();
-            goToSlide(sections.length - 1);
+            goToSlide(sections.length - 1, { resetInnerScroll: true });
         }
     });
 
-    // --- Scroll Tracking (Slide Container & Vertical Window) ---
-    function syncDesktopScroll() {
-        if (!isSlideMode() || !snapContainer) return;
+    // --- Scroll Tracking (Slide Container & Vertical Fallback Window) ---
+    function syncSlideContainerScroll() {
+        if (!isUnifiedSlideMode() || !snapContainer) return;
         const scrollTop = snapContainer.scrollTop;
         updateHeaderScrolled(scrollTop);
 
@@ -604,7 +734,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function syncMobileScroll() {
-        if (isSlideMode()) return;
+        if (isUnifiedSlideMode()) return;
         updateHeaderScrolled(window.scrollY);
 
         if (!isPanelPinned && hoverPanel?.classList.contains("visible")) {
@@ -630,15 +760,16 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     if (snapContainer) {
-        snapContainer.addEventListener("scroll", syncDesktopScroll, { passive: true });
+        snapContainer.addEventListener("scroll", syncSlideContainerScroll, { passive: true });
     }
     window.addEventListener("scroll", syncMobileScroll, { passive: true });
 
     // --- Adaptive Resize, Orientation & Device Input Sync ---
-    let lastSlideModeState = isSlideMode();
+    let lastUnifiedSlideModeState = isUnifiedSlideMode();
 
     function handleEnvironmentChange() {
         const env = refreshEnv();
+        const isNowUnifiedSlide = Boolean(env.isSlideLayout || env.isMobileSlideLayout);
 
         if (!env.isPortraitLayout) {
             collapseAllMobileCards();
@@ -648,8 +779,8 @@ document.addEventListener("DOMContentLoaded", () => {
             closeProjectPanel();
         }
 
-        if (env.isSlideLayout !== lastSlideModeState) {
-            lastSlideModeState = env.isSlideLayout;
+        if (isNowUnifiedSlide !== lastUnifiedSlideModeState) {
+            lastUnifiedSlideModeState = isNowUnifiedSlide;
             setMobileMenuOpen(false);
             closeProjectPanel();
 
@@ -663,10 +794,11 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
             const targetSection = sections[currentSectionIndex];
-            if (env.isSlideLayout && snapContainer && targetSection) {
+            if (isNowUnifiedSlide && snapContainer && targetSection) {
+                window.scrollTo({ top: 0, behavior: "auto" });
                 snapContainer.scrollTop = targetSection.offsetTop;
                 updateHeaderScrolled(snapContainer.scrollTop);
-            } else if (!env.isSlideLayout && targetSection) {
+            } else if (!isNowUnifiedSlide && targetSection) {
                 if (snapContainer) snapContainer.scrollTop = 0;
                 const targetTop = targetSection.getBoundingClientRect().top + window.scrollY;
                 window.scrollTo({ top: targetTop, behavior: "auto" });
@@ -675,14 +807,23 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
-        if (env.isSlideLayout && snapContainer && !isAnimating && sections[currentSectionIndex]) {
+        if (isNowUnifiedSlide && snapContainer && !isAnimating && sections[currentSectionIndex]) {
             snapContainer.scrollTop = sections[currentSectionIndex].offsetTop;
             updateHeaderScrolled(snapContainer.scrollTop);
-        } else if (!env.isSlideLayout) {
+            if (!env.isSlideLayout && window.innerWidth > 768) {
+                setMobileMenuOpen(false);
+            } else {
+                syncMobileMenuInert(Boolean(navMenu?.classList.contains("active")));
+            }
+        } else if (!isNowUnifiedSlide) {
             if (window.innerWidth > 768) {
                 setMobileMenuOpen(false);
+            } else {
+                syncMobileMenuInert(Boolean(navMenu?.classList.contains("active")));
             }
             updateHeaderScrolled(window.scrollY);
+        } else {
+            syncMobileMenuInert(false);
         }
     }
 
@@ -755,7 +896,7 @@ document.addEventListener("DOMContentLoaded", () => {
         setActiveSlide(0);
     }
 
-    if (isSlideMode() && snapContainer) {
+    if (isUnifiedSlideMode() && snapContainer) {
         updateHeaderScrolled(snapContainer.scrollTop);
     } else {
         updateHeaderScrolled(window.scrollY);
